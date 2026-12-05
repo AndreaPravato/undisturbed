@@ -1,0 +1,64 @@
+{
+  "results": [
+    {
+      "ok": true,
+      "name": "Popup brand title",
+      "detail": "Undisturbed"
+    },
+    {
+      "ok": true,
+      "name": "Overview feature cards",
+      "detail": "Focus tab, Hide elements, Fix failed media"
+    },
+    {
+      "ok": true,
+      "name": "Recovery defaults prefilled",
+      "detail": "{\"methods\":\"GET\",\"statuses\":\"403\"}"
+    },
+    {
+      "ok": true,
+      "name": "Located fixture tab",
+      "detail": "122588397"
+    },
+    {
+      "ok": true,
+      "name": "Hide elements removes matches",
+      "detail": "{\"ok\":true,\"active\":true,\"selectors\":[\"#banner\",\"#cookie\"],\"mode\":\"observer\",\"intervalMs\":0,\"removedCount\":2,\"initialRemoved\":2}"
+    },
+    {
+      "ok": true,
+      "name": "Fixture DOM cleaned after remove",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "Non-matching #keep remains",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "Pick mode captures selector",
+      "detail": "{\"pickResult\":{\"selector\":\"#pickTarget\",\"tabId\":122588397,\"timestamp\":1796455352881,\"url\":\"http://127.0.0.1:8765/?e2e1796455350051=page\"}}"
+    },
+    {
+      "ok": true,
+      "name": "Focus tab mutes then closes new tab",
+      "detail": "muted=true closed=true"
+    },
+    {
+      "ok": true,
+      "name": "Closing focused tab idles Focus tab",
+      "detail": "{\"ok\":true,\"noMoreTabs\":{\"enabled\":false,\"closeDelayMs\":800,\"focusedTabId\":null}}"
+    },
+    {
+      "ok": true,
+      "name": "403 recovery click sequence runs",
+      "detail": "{\"played\":\"1\",\"clicks\":[\"playBtn\",\"playBtn\"]}"
+    },
+    {
+      "ok": true,
+      "name": "Recovery log records failure",
+      "detail": "entries=1"
+    }
+  ]
+}

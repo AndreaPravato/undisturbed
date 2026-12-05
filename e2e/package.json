@@ -1,0 +1,12 @@
+{
+  "name": "undisturbed-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs",
+    "test:install-browser": "npx --yes @puppeteer/browsers install chrome@stable --path .browser"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

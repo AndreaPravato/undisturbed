@@ -1,0 +1,6 @@
+e2e/node_modules/
+e2e/.browser/
+e2e/.profile/
+e2e/*.png
+*.log
+.DS_Store

@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Undisturbed</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div class="brand">
+          <img
+            class="brand-icon"
+            src="../brand/logo-64.png"
+            alt=""
+            width="40"
+            height="40"
+          />
+          <div class="brand-copy">
+            <h1>Undisturbed</h1>
+            <p class="tagline">Stay focused. Turn on only what you need.</p>
+          </div>
+        </div>
+        <div id="activityStrip" class="activity-strip" aria-live="polite">
+          <span class="activity-dot" aria-hidden="true"></span>
+          <span id="activityText">All features off</span>
+        </div>
+      </header>
+
+      <!-- Overview -->
+      <section id="panel-home" class="panel active" data-panel="home">
+        <p class="section-label">Features</p>
+
+        <article class="feature-card" data-feature="nmt" data-open="nmt" tabindex="0" role="button" aria-label="Open Focus tab settings">
+          <div class="feature-card-top">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6" />
+                <path d="M8 9h5M8 12h8M8 15h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </div>
+            <div class="feature-meta">
+              <div class="feature-title-row">
+                <h2>Focus tab</h2>
+                <span id="nmtPill" class="pill">Off</span>
+              </div>
+              <p>Keep one tab in charge. New tabs mute, then close.</p>
+            </div>
+            <label class="toggle" title="Enable Focus tab" data-stop-open>
+              <input id="nmtEnabled" type="checkbox" />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <span class="ghost-link" aria-hidden="true">Set up focus tab →</span>
+        </article>
+
+        <article class="feature-card" data-feature="remove" data-open="remove" tabindex="0" role="button" aria-label="Open Hide elements settings">
+          <div class="feature-card-top">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <div class="feature-meta">
+              <div class="feature-title-row">
+                <h2>Hide elements</h2>
+                <span id="removePill" class="pill">Off</span>
+              </div>
+              <p>Remove banners and overlays on this tab with CSS selectors.</p>
+            </div>
+            <label
+              class="toggle"
+              data-stop-open
+              data-tooltip="Start hiding"
+              aria-label="Start hiding"
+            >
+              <input id="removeEnabled" type="checkbox" />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <span class="ghost-link" aria-hidden="true">Configure &amp; start →</span>
+        </article>
+
+        <article class="feature-card" data-feature="recovery" data-open="recovery" tabindex="0" role="button" aria-label="Open Fix failed media settings">
+          <div class="feature-card-top">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M4 12a8 8 0 0 1 14.2-5M20 12a8 8 0 0 1-14.2 5"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
+                <path d="M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div class="feature-meta">
+              <div class="feature-title-row">
+                <h2>Fix failed media</h2>
+                <span id="recoveryPill" class="pill">Off</span>
+              </div>
+              <p>If a request fails (e.g. 403), refresh and click to recover.</p>
+            </div>
+            <label class="toggle" title="Enable Fix failed media" data-stop-open>
+              <input id="recoveryEnabled" type="checkbox" />
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <span class="ghost-link" aria-hidden="true">Configure recovery →</span>
+        </article>
+      </section>
+
+      <!-- Focus tab detail -->
+      <section id="panel-nmt" class="panel" data-panel="nmt" hidden>
+        <button class="back-btn" type="button" data-back>
+          <span aria-hidden="true">←</span> Features
+        </button>
+        <div class="panel-head">
+          <h2>Focus tab</h2>
+          <label class="toggle" title="Enable Focus tab">
+            <input id="nmtEnabledDetail" type="checkbox" />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <p class="panel-lead">Choose the tab that should stay active. Pop-up tabs are muted and closed.</p>
+
+        <div id="nmtControls" class="feature-body" hidden>
+          <label class="label" for="nmtCloseDelay">Close new tabs after</label>
+          <div class="inline-field">
+            <input
+              id="nmtCloseDelay"
+              class="number-input"
+              type="number"
+              min="0"
+              step="100"
+              value="2000"
+            />
+            <span class="field-suffix">ms</span>
+          </div>
+
+          <p class="label">Keep focused</p>
+          <div id="nmtTabList" class="tab-list"></div>
+          <p class="hint">Tip: closing the focused tab turns this off automatically.</p>
+        </div>
+        <p id="nmtStatus" class="status">Idle.</p>
+      </section>
+
+      <!-- Hide elements detail -->
+      <section id="panel-remove" class="panel" data-panel="remove" hidden>
+        <button class="back-btn" type="button" data-back>
+          <span aria-hidden="true">←</span> Features
+        </button>
+        <div class="panel-head">
+          <h2>Hide elements</h2>
+          <label
+            class="toggle"
+            data-tooltip="Start hiding"
+            aria-label="Start hiding"
+          >
+            <input id="removeEnabledDetail" type="checkbox" />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <p class="panel-lead">
+          Works on the current tab only. Flip the switch to start or stop hiding.
+        </p>
+
+        <div id="recentGroup" class="recent-group" hidden>
+          <label class="label" for="recent">Recent setups</label>
+          <select id="recent">
+            <option value="">Load a saved configuration…</option>
+          </select>
+        </div>
+
+        <div class="label-row">
+          <label class="label" for="selectors">What to hide (CSS selectors)</label>
+          <button
+            id="pickElement"
+            class="pick-btn"
+            type="button"
+            aria-label="Pick element on page"
+            aria-pressed="false"
+            title="Pick element on page"
+          >
+            Pick on page
+          </button>
+        </div>
+        <p id="pickHint" class="pick-hint" hidden>
+          Hover the page (teal outline), click to add a selector, or press Esc to cancel.
+        </p>
+        <textarea
+          id="selectors"
+          class="selectors-input"
+          rows="5"
+          spellcheck="false"
+          placeholder="#cookie-banner&#10;.modal-overlay&#10;div[role=&quot;dialog&quot;]"
+        ></textarea>
+
+        <details class="advanced">
+          <summary>Advanced options</summary>
+          <label class="label" for="mode">Removal mode</label>
+          <select id="mode">
+            <option value="observer" selected>Instant (as elements appear)</option>
+            <option value="interval">Polling on an interval</option>
+          </select>
+
+          <div id="intervalGroup" class="interval-group" hidden>
+            <label class="label" for="intervalMs">Poll every</label>
+            <div class="inline-field">
+              <input
+                id="intervalMs"
+                class="number-input"
+                type="number"
+                min="100"
+                step="100"
+                value="1000"
+              />
+              <span class="field-suffix">ms</span>
+            </div>
+          </div>
+
+          <label class="option-row" for="showBadgeCount">
+            <input id="showBadgeCount" type="checkbox" checked />
+            <span>Show removed count on the toolbar icon</span>
+          </label>
+
+          <button id="clearSavedBtn" class="tertiary" type="button" disabled>
+            Clear saved configurations
+          </button>
+        </details>
+
+        <p id="removeStatus" class="status">Ready.</p>
+      </section>
+
+      <!-- Recovery detail -->
+      <section id="panel-recovery" class="panel" data-panel="recovery" hidden>
+        <button class="back-btn" type="button" data-back>
+          <span aria-hidden="true">←</span> Features
+        </button>
+        <div class="panel-head">
+          <h2>Fix failed media</h2>
+          <label class="toggle" title="Enable Fix failed media">
+            <input id="recoveryEnabledDetail" type="checkbox" />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <p class="panel-lead">
+          When a request matches your rules, Undisturbed can refresh the page and click elements for you.
+        </p>
+
+        <div id="recoveryControls" class="feature-body" hidden>
+          <div class="flow-steps" aria-hidden="true">
+            <span>1. Match</span>
+            <span>2. Refresh</span>
+            <span>3. Click</span>
+          </div>
+
+          <details class="advanced" open>
+            <summary>When to trigger</summary>
+            <label class="label" for="recoveryMethods">HTTP methods</label>
+            <input id="recoveryMethods" class="text-input" type="text" value="GET" />
+
+            <label class="label" for="recoveryStatuses">Status codes</label>
+            <input id="recoveryStatuses" class="text-input" type="text" value="403" />
+
+            <label class="label" for="recoveryPaths"
+              >URL path patterns <span class="muted-inline">(one per line; empty = any)</span></label
+            >
+            <textarea
+              id="recoveryPaths"
+              class="selectors-input short"
+              rows="3"
+              spellcheck="false"
+              placeholder="/api/stream*&#10;*/playlist.m3u8"
+            ></textarea>
+          </details>
+
+          <details class="advanced" open>
+            <summary>What to do</summary>
+            <label class="option-row" for="recoveryRefresh">
+              <input id="recoveryRefresh" type="checkbox" checked />
+              <span>Refresh the tab first</span>
+            </label>
+            <label class="option-row" for="recoveryOnlyActive">
+              <input id="recoveryOnlyActive" type="checkbox" checked />
+              <span>Only while this tab is active</span>
+            </label>
+
+            <div class="grid-2">
+              <div>
+                <label class="label" for="recoveryCooldown">Cooldown</label>
+                <div class="inline-field">
+                  <input
+                    id="recoveryCooldown"
+                    class="number-input"
+                    type="number"
+                    min="0"
+                    step="500"
+                    value="15000"
+                  />
+                  <span class="field-suffix">ms</span>
+                </div>
+              </div>
+              <div>
+                <label class="label" for="recoveryMaxRetries">Max retries</label>
+                <input
+                  id="recoveryMaxRetries"
+                  class="number-input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value="3"
+                />
+              </div>
+            </div>
+
+            <div class="label-row">
+              <label class="label">Then click</label>
+              <button id="addClickStep" class="pick-btn" type="button">Add step</button>
+            </div>
+            <div id="clickSequence" class="click-sequence"></div>
+            <p class="hint">
+              Each step waits, finds the selector, then clicks. Example: <code>video</code> or
+              <code>.play-button</code>.
+            </p>
+          </details>
+
+          <p id="recoverySaveHint" class="save-hint" hidden>Saved</p>
+        </div>
+        <p id="recoveryStatus" class="status">Off.</p>
+        <div id="recoveryLog" class="log" hidden></div>
+      </section>
+    </main>
+
+    <div id="clearConfirmOverlay" class="confirm-overlay" hidden>
+      <div
+        id="clearConfirmDialog"
+        class="confirm-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="clearConfirmTitle"
+        aria-describedby="clearConfirmMessage"
+        tabindex="-1"
+      >
+        <h2 id="clearConfirmTitle" class="confirm-title">Clear saved configurations?</h2>
+        <p id="clearConfirmMessage" class="confirm-message">
+          This deletes all per-site drafts and recent configurations. It cannot be undone.
+        </p>
+        <div class="confirm-actions">
+          <button id="clearConfirmCancel" class="secondary" type="button">Cancel</button>
+          <button id="clearConfirmDelete" class="confirm-danger" type="button">Delete all</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
