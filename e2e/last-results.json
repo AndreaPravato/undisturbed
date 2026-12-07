@@ -17,8 +17,13 @@
     },
     {
       "ok": true,
+      "name": "Fixture host access for scripting tests",
+      "detail": "{\"ok\":true}"
+    },
+    {
+      "ok": true,
       "name": "Located fixture tab",
-      "detail": "122588397"
+      "detail": "1874439906"
     },
     {
       "ok": true,
@@ -38,7 +43,7 @@
     {
       "ok": true,
       "name": "Pick mode captures selector",
-      "detail": "{\"pickResult\":{\"selector\":\"#pickTarget\",\"tabId\":122588397,\"timestamp\":1796455352881,\"url\":\"http://127.0.0.1:8765/?e2e1796455350051=page\"}}"
+      "detail": "{\"pickResult\":{\"selector\":\"#pickTarget\",\"tabId\":1874439906,\"timestamp\":1796674824324,\"url\":\"http://127.0.0.1:8765/?e2e1796674818946=page\"}}"
     },
     {
       "ok": true,
@@ -52,13 +57,23 @@
     },
     {
       "ok": true,
+      "name": "Optional recovery permissions granted",
+      "detail": "{\"ok\":true}"
+    },
+    {
+      "ok": true,
+      "name": "Recovery listener attached for fixture host",
+      "detail": "{\"ok\":true,\"features\":{\"noMoreTabs\":{\"enabled\":false,\"closeDelayMs\":800,\"focusedTabId\":null},\"autoRemove\":{\"showBadgeCount\":true},\"recovery403\":{\"enabled\":true,\"hostPatterns\":[\"http://127.0.0.1:8765/*\"],\"methods\":[\"GET\"],\"statusCodes\":[403],\"pathPatterns\":[\"forbidden\",\"*.m3u8\"],\"refresh\":false,\"clickSequence\":[{\"selector\":\"#playBtn\",\"delayMs\":100,\"waitForMs\":3000}],\"cooldownMs\":1000,\"maxRetriesPerTab\":3,\"onlyActiveTab\":false}},\"listening\":true,\"missingPermissions\":false}"
+    },
+    {
+      "ok": true,
       "name": "403 recovery click sequence runs",
       "detail": "{\"played\":\"1\",\"clicks\":[\"playBtn\",\"playBtn\"]}"
     },
     {
       "ok": true,
       "name": "Recovery log records failure",
-      "detail": "entries=1"
+      "detail": "entries=1 wr=3 listening=true perms={\"origins\":[\"http://127.0.0.1:8765/*\"],\"permissions\":[\"activeTab\",\"storage\",\"tabs\",\"webRequest\",\"scripting\"]}"
     }
   ]
 }

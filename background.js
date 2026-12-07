@@ -10,6 +10,12 @@ import {
   storageGet,
   storageSet
 } from "./shared/storage.js";
+import {
+  normalizeHostPatterns,
+  hasRecoveryPermissions,
+  urlMatchesHostPatterns,
+  RECOVERY_LISTEN_URLS
+} from "./shared/hosts.js";
 
 const BADGE_COLOR = "#0d9488";
 const ICON_DEFAULT = {
@@ -34,21 +40,119 @@ const recoveryCooldownUntil = new Map();
 
 let cachedFeatures = mergeFeatures(undefined);
 let removeActiveTabs = new Set();
+let webRequestListening = false;
 
 async function refreshFeatureCache() {
   cachedFeatures = await getFeatures();
   return cachedFeatures;
 }
 
+/** @type {string[]} */
+let listeningUrlFilters = [];
+
+function onWebRequestCompleted(details) {
+  maybeRecoverFromFailedRequest(details).catch((err) => {
+    console.warn("[Undisturbed] recovery handler error", err);
+  });
+}
+
+function detachWebRequestListenerSync() {
+  if (!webRequestListening) return;
+  try {
+    chrome.webRequest.onCompleted.removeListener(onWebRequestCompleted);
+  } catch {
+    // ignore
+  }
+  webRequestListening = false;
+  listeningUrlFilters = [];
+}
+
+/**
+ * Attach with exact URL filters. Prefer granted host patterns over broad
+ * http(s) wildcards so optional host grants actually deliver events.
+ * @param {string[]} urls
+ */
+function attachWebRequestListenerSync(urls = RECOVERY_LISTEN_URLS) {
+  if (!chrome.webRequest?.onCompleted) return false;
+  const filters = (urls || []).filter(Boolean);
+  if (!filters.length) return false;
+
+  const same =
+    webRequestListening &&
+    filters.length === listeningUrlFilters.length &&
+    filters.every((u, i) => u === listeningUrlFilters[i]);
+  if (same) return true;
+
+  detachWebRequestListenerSync();
+  try {
+    chrome.webRequest.onCompleted.addListener(onWebRequestCompleted, {
+      urls: filters
+    });
+    webRequestListening = true;
+    listeningUrlFilters = filters;
+    return true;
+  } catch (err) {
+    console.warn("[Undisturbed] webRequest listener not attached", err);
+    return false;
+  }
+}
+
+/**
+ * Ensure listener is attached for the user's host patterns when permitted.
+ */
+async function syncWebRequestListener() {
+  const settings = (await refreshFeatureCache()).recovery403;
+  const { patterns } = normalizeHostPatterns(settings.hostPatterns || []);
+
+  if (!settings.enabled || !patterns.length) {
+    detachWebRequestListenerSync();
+    return { listening: false, patterns, active: false };
+  }
+
+  const allowed = await hasRecoveryPermissions(patterns).catch(() => false);
+  if (!allowed) {
+    detachWebRequestListenerSync();
+    console.warn(
+      "[Undisturbed] recovery enabled but host permission missing"
+    );
+    return { listening: false, patterns, missingPermissions: true, active: false };
+  }
+
+  // Use the user's patterns as the event filter (intersection with grants).
+  const ok = attachWebRequestListenerSync(patterns);
+  return {
+    listening: ok,
+    patterns,
+    filters: listeningUrlFilters,
+    missingPermissions: false,
+    active: ok
+  };
+}
+
 chrome.runtime.onInstalled.addListener(() => {
-  refreshFeatureCache().catch(() => {});
+  syncWebRequestListener().catch(() => {});
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  refreshFeatureCache().catch(() => {});
+  syncWebRequestListener().catch(() => {});
 });
 
-refreshFeatureCache().catch(() => {});
+chrome.permissions.onAdded.addListener((perms) => {
+  const origins = perms?.origins || [];
+  if (origins.length) {
+    // Synchronously register for newly granted origins (MV3 wake-up).
+    attachWebRequestListenerSync(origins);
+  }
+  syncWebRequestListener().catch(() => {});
+});
+
+chrome.permissions.onRemoved.addListener(() => {
+  syncWebRequestListener().catch(() => {});
+});
+
+// Top-level: rehydrate listener from storage when SW starts (async, but also
+ // permissions.onAdded / message handlers attach synchronously when needed).
+syncWebRequestListener().catch(() => {});
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || !changes[STORAGE_KEYS.features]) return;
@@ -233,6 +337,12 @@ async function maybeRecoverFromFailedRequest(details) {
   if (!settings.enabled) return;
   if (details.tabId < 0) return;
 
+  const { patterns: hostPatterns } = normalizeHostPatterns(
+    settings.hostPatterns || []
+  );
+  if (!hostPatterns.length) return;
+  if (!urlMatchesHostPatterns(details.url, hostPatterns)) return;
+
   const method = String(details.method || "GET").toUpperCase();
   const allowedMethods = (settings.methods || ["GET"]).map((m) =>
     String(m).toUpperCase()
@@ -346,15 +456,6 @@ async function runRecoveryClicks(tabId, steps) {
   }
 }
 
-chrome.webRequest.onCompleted.addListener(
-  (details) => {
-    maybeRecoverFromFailedRequest(details).catch((err) => {
-      console.warn("[Undisturbed] recovery handler error", err);
-    });
-  },
-  { urls: ["<all_urls>"] }
-);
-
 /* -------------------- Messaging -------------------- */
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -399,10 +500,39 @@ async function handleMessage(message, sender) {
   }
 
   if (type === MSG.FEATURES_SET) {
-    const features = await setFeatures(message.features || {});
+    const incoming = message.features || {};
+    if (incoming.recovery403?.enabled) {
+      const { patterns, invalid } = normalizeHostPatterns(
+        incoming.recovery403.hostPatterns || []
+      );
+      if (invalid.length) {
+        return {
+          ok: false,
+          error: `Invalid domain pattern: ${invalid[0]}`
+        };
+      }
+      if (!patterns.length) {
+        return {
+          ok: false,
+          error:
+            "Add at least one domain pattern to watch before enabling Fix failed media."
+        };
+      }
+      incoming.recovery403 = {
+        ...incoming.recovery403,
+        hostPatterns: patterns
+      };
+    }
+    const features = await setFeatures(incoming);
     cachedFeatures = features;
+    const listen = await syncWebRequestListener();
     await syncGlobalIcon();
-    return { ok: true, features };
+    return {
+      ok: true,
+      features,
+      listening: listen.listening,
+      missingPermissions: Boolean(listen.missingPermissions)
+    };
   }
 
   if (type === MSG.NMT_GET) {
@@ -455,23 +585,53 @@ async function handleMessage(message, sender) {
   if (type === MSG.RECOVERY_SET) {
     const features = await updateFeatures((f) => {
       if (message.recovery403 && typeof message.recovery403 === "object") {
-        f.recovery403 = mergeFeatures({
+        const next = mergeFeatures({
           ...f,
           recovery403: { ...f.recovery403, ...message.recovery403 }
         }).recovery403;
+        const { patterns, invalid } = normalizeHostPatterns(
+          next.hostPatterns || []
+        );
+        if (invalid.length) {
+          throw new Error(
+            `Invalid domain pattern: ${invalid[0]}. Use e.g. cdn.example.com or https://api.example.com/*`
+          );
+        }
+        if (next.enabled && !patterns.length) {
+          throw new Error(
+            "Add at least one domain pattern to watch before enabling Fix failed media."
+          );
+        }
+        next.hostPatterns = patterns;
+        f.recovery403 = next;
       }
     });
     cachedFeatures = features;
+    const listen = await syncWebRequestListener();
     await syncGlobalIcon();
-    return { ok: true, recovery403: features.recovery403 };
+    return {
+      ok: true,
+      recovery403: features.recovery403,
+      listening: listen.listening,
+      missingPermissions: Boolean(listen.missingPermissions)
+    };
   }
 
   if (type === MSG.RECOVERY_STATUS) {
+    const { patterns } = normalizeHostPatterns(
+      cachedFeatures.recovery403.hostPatterns || []
+    );
+    const permitted =
+      patterns.length > 0
+        ? await hasRecoveryPermissions(patterns).catch(() => false)
+        : false;
     return {
       ok: true,
       pendingTabs: [...pendingRecoveryClicks.keys()],
       cooldown: Object.fromEntries(recoveryCooldownUntil),
-      retries: Object.fromEntries(recoveryRetries)
+      retries: Object.fromEntries(recoveryRetries),
+      listening: webRequestListening,
+      permitted
     };
   }
 

@@ -23,20 +23,23 @@ Remove DOM nodes matching CSS selectors on the active tab — immediately via `M
 
 ### 3. Fix failed media (optional)
 
-Watch network responses. When a request matches your rules (method, status code, URL path), Undisturbed can:
+Watch network responses **only on domains you list**. When a request matches your rules (host, method, status code, URL path), Undisturbed can:
 
 1. **Refresh** the tab (optional)
 2. Run a **click sequence** — each step has a CSS selector, delay before click, and max wait for the element
 
 Useful when a media/playlist `GET` returns `403` and clicking the video area (or a play control) recovers playback.
 
+`webRequest` and host access are **optional**: Chrome asks only when you enable this feature / apply domains. There is no install-time “all sites” permission.
+
 Configurable:
 
 | Setting | Purpose |
 | --- | --- |
+| Domains to watch | e.g. `cdn.example.com` (required; narrow host access) |
 | HTTP methods | e.g. `GET` |
 | Status codes | e.g. `403` |
-| Path patterns | substring or `*` wildcards; empty = any path |
+| Path patterns | substring or `*` wildcards; empty = any path on watched hosts |
 | Refresh before click | reload the tab first |
 | Click sequence | selector + delay + wait, multiple steps |
 | Cooldown / max retries | avoid refresh loops |
@@ -96,8 +99,9 @@ undisturbed/
 
 - `storage` — settings, drafts, recovery log
 - `tabs` — focus / mute / close / reload
-- `scripting` + `activeTab` — inject remove/picker/recovery scripts
-- `webRequest` + host access — detect failed responses for recovery
+- `scripting` + `activeTab` — inject remove/picker/recovery scripts on the active tab
+- `webRequest` — observe completed requests for Fix failed media (no blocking)
+- **Optional host access** — only the domains you list for Fix failed media; requested when you enable / apply domains
 
 No data is sent off-device. See the [privacy policy](https://andreapravato.github.io/undisturbed/privacy.html).
 

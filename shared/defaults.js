@@ -12,6 +12,7 @@
 
 /** @typedef {{
  *   enabled: boolean,
+ *   hostPatterns: string[],
  *   methods: string[],
  *   statusCodes: number[],
  *   pathPatterns: string[],
@@ -74,6 +75,7 @@ export const DEFAULT_FEATURES = {
   },
   recovery403: {
     enabled: false,
+    hostPatterns: [],
     methods: ["GET"],
     statusCodes: [403],
     pathPatterns: [""],
@@ -111,6 +113,9 @@ export function mergeFeatures(stored) {
     base.recovery403 = {
       ...base.recovery403,
       ...r,
+      hostPatterns: Array.isArray(r.hostPatterns)
+        ? r.hostPatterns.map((p) => String(p || "").trim()).filter(Boolean)
+        : base.recovery403.hostPatterns,
       methods: Array.isArray(r.methods) ? r.methods : base.recovery403.methods,
       statusCodes: Array.isArray(r.statusCodes)
         ? r.statusCodes

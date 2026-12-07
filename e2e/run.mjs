@@ -247,8 +247,46 @@ async function closeFixtureTabs(extPage) {
   }, FIXTURE_PORT);
 }
 
+/**
+ * Grant optional host access for the local fixture (needed for scripting /
+ * webRequest in tests; production Hide elements uses activeTab instead).
+ */
+async function grantFixtureHostAccess(api, originPattern) {
+  await api.evaluate(() => {
+    let b = document.getElementById("__e2eGrantHost");
+    if (!b) {
+      b = document.createElement("button");
+      b.id = "__e2eGrantHost";
+      b.textContent = "grant-host";
+      document.body.appendChild(b);
+    }
+  });
+  const grantPromise = api.evaluate(async (origin) => {
+    const b = document.getElementById("__e2eGrantHost");
+    return new Promise((resolve) => {
+      b.addEventListener(
+        "click",
+        async () => {
+          try {
+            const ok = await chrome.permissions.request({
+              origins: [origin]
+            });
+            resolve({ ok: Boolean(ok) });
+          } catch (error) {
+            resolve({ ok: false, error: String(error?.message || error) });
+          }
+        },
+        { once: true }
+      );
+    });
+  }, originPattern);
+  await api.click("#__e2eGrantHost");
+  return grantPromise;
+}
+
 async function runTests(browser, extId) {
   const base = `http://127.0.0.1:${FIXTURE_PORT}`;
+  const fixtureOrigin = `http://127.0.0.1:${FIXTURE_PORT}/*`;
 
   // ---- Popup UI ----
   await withExtPage(browser, extId, async (popup) => {
@@ -289,6 +327,12 @@ async function runTests(browser, extId) {
   await withExtPage(browser, extId, async (api) => {
     await resetFeatures(api);
     await closeFixtureTabs(api);
+    const granted = await grantFixtureHostAccess(api, fixtureOrigin);
+    log(
+      granted?.ok === true,
+      "Fixture host access for scripting tests",
+      JSON.stringify(granted)
+    );
   });
 
   const page = await browser.newPage();
@@ -417,13 +461,21 @@ async function runTests(browser, extId) {
 
   // ---- 403 recovery ----
   await withExtPage(browser, extId, async (api) => {
-    await api.evaluate(async () => {
+    const granted = await grantFixtureHostAccess(api, fixtureOrigin);
+    log(
+      granted?.ok === true,
+      "Optional recovery permissions granted",
+      JSON.stringify(granted)
+    );
+
+    const setResult = await api.evaluate(async (origin) => {
       const cur = await chrome.runtime.sendMessage({ type: "UNDISTURBED_FEATURES_GET" });
       const features = cur.features;
       features.noMoreTabs.enabled = false;
       features.recovery403 = {
         ...features.recovery403,
         enabled: true,
+        hostPatterns: [origin],
         methods: ["GET"],
         statusCodes: [403],
         pathPatterns: ["forbidden", "*.m3u8"],
@@ -433,8 +485,13 @@ async function runTests(browser, extId) {
         maxRetriesPerTab: 3,
         onlyActiveTab: false
       };
-      await chrome.runtime.sendMessage({ type: "UNDISTURBED_FEATURES_SET", features });
-    });
+      return chrome.runtime.sendMessage({ type: "UNDISTURBED_FEATURES_SET", features });
+    }, fixtureOrigin);
+    log(
+      setResult?.ok === true && setResult?.listening === true,
+      "Recovery listener attached for fixture host",
+      JSON.stringify(setResult)
+    );
   });
 
   const recoveryPage = await browser.newPage();

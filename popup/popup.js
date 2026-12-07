@@ -11,6 +11,12 @@ import {
   storageSet,
   storageRemove
 } from "../shared/storage.js";
+import {
+  normalizeHostPatterns,
+  originPatternFromUrl,
+  requestRecoveryPermissions,
+  revokeRecoveryPermissions
+} from "../shared/hosts.js";
 
 const RESTRICTED_PREFIXES = [
   "chrome://",
@@ -69,6 +75,8 @@ const clearConfirmDeleteEl = document.getElementById("clearConfirmDelete");
 const recoveryEnabledEl = document.getElementById("recoveryEnabled");
 const recoveryEnabledDetailEl = document.getElementById("recoveryEnabledDetail");
 const recoveryControlsEl = document.getElementById("recoveryControls");
+const recoveryHostsEl = document.getElementById("recoveryHosts");
+const recoveryApplyHostsBtn = document.getElementById("recoveryApplyHosts");
 const recoveryMethodsEl = document.getElementById("recoveryMethods");
 const recoveryStatusesEl = document.getElementById("recoveryStatuses");
 const recoveryPathsEl = document.getElementById("recoveryPaths");
@@ -81,6 +89,9 @@ const addClickStepBtn = document.getElementById("addClickStep");
 const recoveryStatusEl = document.getElementById("recoveryStatus");
 const recoveryLogEl = document.getElementById("recoveryLog");
 const recoverySaveHintEl = document.getElementById("recoverySaveHint");
+
+/** @type {string[]} origins last granted for recovery (for revoke on disable) */
+let recoveryGrantedOrigins = [];
 
 let features = structuredClone(DEFAULT_FEATURES);
 let trackingActive = false;
@@ -950,9 +961,14 @@ function recoveryFromUi() {
   const statusCodes = parseCsvList(recoveryStatusesEl.value)
     .map((n) => Number(n))
     .filter((n) => Number.isFinite(n));
+  const { patterns, invalid } = normalizeHostPatterns(
+    parseSelectorLines(recoveryHostsEl.value)
+  );
 
   return {
     enabled: recoveryEnabledEl.checked || recoveryEnabledDetailEl.checked,
+    hostPatterns: patterns,
+    hostInvalid: invalid,
     methods: parseCsvList(recoveryMethodsEl.value).map((m) => m.toUpperCase()),
     statusCodes: statusCodes.length ? statusCodes : [403],
     pathPatterns: parseSelectorLines(recoveryPathsEl.value),
@@ -970,6 +986,7 @@ function applyRecoveryToUi(recovery, { skipFields = false } = {}) {
   recoveryControlsEl.hidden = !recovery.enabled;
 
   if (!skipFields) {
+    recoveryHostsEl.value = (recovery.hostPatterns || []).join("\n");
     recoveryMethodsEl.value = (recovery.methods || ["GET"]).join(", ");
     recoveryStatusesEl.value = (recovery.statusCodes || [403]).join(", ");
     recoveryPathsEl.value = (recovery.pathPatterns || []).join("\n");
@@ -984,16 +1001,39 @@ function applyRecoveryToUi(recovery, { skipFields = false } = {}) {
     );
   }
 
+  const hosts = recovery.hostPatterns || [];
   setStatus(
     recoveryStatusEl,
     recovery.enabled
-      ? `Watching for ${(recovery.methods || ["GET"]).join("/")} → ${(
-          recovery.statusCodes || [403]
-        ).join(",")}.`
-      : "Off. Enable to recover after failed requests.",
+      ? `Watching ${hosts.length} host${hosts.length === 1 ? "" : "s"} for ${(
+          recovery.methods || ["GET"]
+        ).join("/")} → ${(recovery.statusCodes || [403]).join(",")}.`
+      : "Off. Add domains to watch, then enable.",
     recovery.enabled ? "active" : undefined
   );
   updateOverview();
+}
+
+async function ensureRecoveryAccess(hostPatterns) {
+  const tab = await getActiveTab();
+  const pageOrigin = originPatternFromUrl(tab?.url);
+  const needsClicks = collectClickSequenceFromUi().some((s) => s.selector);
+  const extraOrigins =
+    needsClicks && pageOrigin && !hostPatterns.includes(pageOrigin)
+      ? [pageOrigin]
+      : [];
+
+  const result = await requestRecoveryPermissions(hostPatterns, {
+    extraOrigins
+  });
+  if (!result.granted) {
+    throw new Error(
+      result.error ||
+        "Chrome permission is required to watch those domains for failed requests."
+    );
+  }
+  recoveryGrantedOrigins = result.origins || hostPatterns;
+  return result;
 }
 
 async function renderRecoveryLog() {
@@ -1023,19 +1063,53 @@ async function renderRecoveryLog() {
     .join("\n");
 }
 
-async function saveRecoverySettings({ fromToggle = false } = {}) {
-  const recovery403 = recoveryFromUi();
-  if (recovery403.enabled && !recovery403.clickSequence.length && !recovery403.refresh) {
-    throw new Error("Add at least one click step, or enable refresh.");
+/**
+ * @param {{ fromToggle?: boolean, requestAccess?: boolean }} [opts]
+ * requestAccess must run in a user-gesture turn (toggle / Apply domains).
+ */
+async function saveRecoverySettings({
+  fromToggle = false,
+  requestAccess = false
+} = {}) {
+  const drafted = recoveryFromUi();
+  if (drafted.hostInvalid?.length) {
+    throw new Error(
+      `Invalid domain pattern: ${drafted.hostInvalid[0]}. Use e.g. cdn.example.com`
+    );
   }
 
+  if (drafted.enabled) {
+    if (!drafted.hostPatterns.length) {
+      throw new Error(
+        "Add at least one domain to watch (e.g. cdn.example.com), then enable."
+      );
+    }
+    if (!drafted.clickSequence.length && !drafted.refresh) {
+      throw new Error("Add at least one click step, or enable refresh.");
+    }
+    if (requestAccess) {
+      await ensureRecoveryAccess(drafted.hostPatterns);
+    }
+  } else if (fromToggle && recoveryGrantedOrigins.length) {
+    await revokeRecoveryPermissions(recoveryGrantedOrigins);
+    recoveryGrantedOrigins = [];
+  }
+
+  const { hostInvalid: _invalid, ...recovery403 } = drafted;
   const response = await chrome.runtime.sendMessage({
     type: MSG.RECOVERY_SET,
     recovery403
   });
   if (!response?.ok) throw new Error(response?.error || "Could not save.");
+  if (response.missingPermissions && recovery403.enabled) {
+    throw new Error(
+      "Click “Apply domains” (or re-enable) to allow access to those hosts."
+    );
+  }
   features.recovery403 = response.recovery403;
-  applyRecoveryToUi(features.recovery403, { skipFields: !fromToggle });
+  applyRecoveryToUi(features.recovery403, {
+    skipFields: !fromToggle && !requestAccess
+  });
   if (!fromToggle) flashSaved();
   await renderRecoveryLog();
   if (fromToggle && recovery403.enabled && currentPanel === "home") {
@@ -1048,7 +1122,8 @@ async function saveRecoverySettings({ fromToggle = false } = {}) {
 function scheduleRecoverySave() {
   clearTimeout(recoverySaveTimer);
   recoverySaveTimer = setTimeout(() => {
-    saveRecoverySettings().catch((error) => {
+    // Debounced path cannot call permissions.request (no user gesture).
+    saveRecoverySettings({ requestAccess: false }).catch((error) => {
       setStatus(recoveryStatusEl, error.message, "error");
     });
   }, RECOVERY_SAVE_MS);
@@ -1059,12 +1134,15 @@ async function setRecoveryEnabled(enabled) {
   recoveryEnabledDetailEl.checked = enabled;
   recoveryControlsEl.hidden = !enabled;
   try {
-    await saveRecoverySettings({ fromToggle: true });
+    await saveRecoverySettings({ fromToggle: true, requestAccess: enabled });
   } catch (error) {
     recoveryEnabledEl.checked = features.recovery403.enabled;
     recoveryEnabledDetailEl.checked = features.recovery403.enabled;
     recoveryControlsEl.hidden = !features.recovery403.enabled;
     setStatus(recoveryStatusEl, error.message, "error");
+    if (enabled && currentPanel === "home") {
+      showPanel("recovery");
+    }
   }
 }
 
@@ -1074,6 +1152,21 @@ recoveryEnabledEl.addEventListener("change", () =>
 recoveryEnabledDetailEl.addEventListener("change", () =>
   setRecoveryEnabled(recoveryEnabledDetailEl.checked)
 );
+
+recoveryApplyHostsBtn.addEventListener("click", () => {
+  clearTimeout(recoverySaveTimer);
+  saveRecoverySettings({ requestAccess: true })
+    .then(() => {
+      setStatus(
+        recoveryStatusEl,
+        "Domain access updated.",
+        features.recovery403.enabled ? "active" : undefined
+      );
+    })
+    .catch((error) => {
+      setStatus(recoveryStatusEl, error.message, "error");
+    });
+});
 
 [
   recoveryMethodsEl,
@@ -1086,6 +1179,13 @@ recoveryEnabledDetailEl.addEventListener("change", () =>
 ].forEach((el) => {
   el.addEventListener("change", scheduleRecoverySave);
   el.addEventListener("input", scheduleRecoverySave);
+});
+
+// Hosts: persist text via Apply / enable (permission needs a click gesture).
+recoveryHostsEl.addEventListener("change", () => {
+  if (!recoveryEnabledEl.checked && !recoveryEnabledDetailEl.checked) {
+    scheduleRecoverySave();
+  }
 });
 
 addClickStepBtn.addEventListener("click", () => {

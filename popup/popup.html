@@ -262,6 +262,25 @@
             <span>3. Click</span>
           </div>
 
+          <label class="label" for="recoveryHosts"
+            >Domains to watch <span class="muted-inline">(required; one per line)</span></label
+          >
+          <textarea
+            id="recoveryHosts"
+            class="selectors-input short"
+            rows="3"
+            spellcheck="false"
+            placeholder="cdn.example.com&#10;*.media.example.com&#10;https://api.example.com/*"
+          ></textarea>
+          <div class="label-row">
+            <p class="hint" style="margin: 0">
+              Access is requested only for these hosts (and this tab’s site when click recovery needs it).
+            </p>
+            <button id="recoveryApplyHosts" class="pick-btn" type="button">
+              Apply domains
+            </button>
+          </div>
+
           <details class="advanced" open>
             <summary>When to trigger</summary>
             <label class="label" for="recoveryMethods">HTTP methods</label>
@@ -271,7 +290,7 @@
             <input id="recoveryStatuses" class="text-input" type="text" value="403" />
 
             <label class="label" for="recoveryPaths"
-              >URL path patterns <span class="muted-inline">(one per line; empty = any)</span></label
+              >URL path patterns <span class="muted-inline">(one per line; empty = any path on watched hosts)</span></label
             >
             <textarea
               id="recoveryPaths"

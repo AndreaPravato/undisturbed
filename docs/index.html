@@ -146,19 +146,21 @@
               use.
             </li>
             <li>
-              For Fix failed media only: the Extension may inspect network response
-              metadata (such as URL path, HTTP method, and status code) in the
-              browser to decide whether a recovery action should run. That
-              information is not uploaded.
+              For Fix failed media only: when you enable it and choose domain
+              patterns, the Extension may inspect network response metadata for
+              those hosts (URL path, HTTP method, and status code) in the browser
+              to decide whether a recovery action should run. That information is
+              not uploaded.
             </li>
           </ul>
 
           <h3>Permissions</h3>
           <p>
-            The Extension requests permissions solely to provide its stated
-            features (storage, tabs, scripting, activeTab, webRequest, and host
-            access). It does not use these permissions to track browsing history or
-            build advertising profiles.
+            At install time the Extension requests storage, tabs, scripting,
+            activeTab, and webRequest. Host access for Fix failed media is optional
+            and requested only when you enable that feature, for the domains you
+            list. It does not use permissions to track browsing history or build
+            advertising profiles.
           </p>
 
           <h3>Children’s privacy</h3>
