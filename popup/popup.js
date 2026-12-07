@@ -983,7 +983,8 @@ function recoveryFromUi() {
 function applyRecoveryToUi(recovery, { skipFields = false } = {}) {
   recoveryEnabledEl.checked = Boolean(recovery.enabled);
   recoveryEnabledDetailEl.checked = Boolean(recovery.enabled);
-  recoveryControlsEl.hidden = !recovery.enabled;
+  // Always show settings so domains can be entered before enabling.
+  if (recoveryControlsEl) recoveryControlsEl.hidden = false;
 
   if (!skipFields) {
     recoveryHostsEl.value = (recovery.hostPatterns || []).join("\n");
@@ -1008,7 +1009,9 @@ function applyRecoveryToUi(recovery, { skipFields = false } = {}) {
       ? `Watching ${hosts.length} host${hosts.length === 1 ? "" : "s"} for ${(
           recovery.methods || ["GET"]
         ).join("/")} → ${(recovery.statusCodes || [403]).join(",")}.`
-      : "Off. Add domains to watch, then enable.",
+      : hosts.length
+        ? "Configured. Flip the switch to enable."
+        : "Add domains below, then enable.",
     recovery.enabled ? "active" : undefined
   );
   updateOverview();
@@ -1132,13 +1135,13 @@ function scheduleRecoverySave() {
 async function setRecoveryEnabled(enabled) {
   recoveryEnabledEl.checked = enabled;
   recoveryEnabledDetailEl.checked = enabled;
-  recoveryControlsEl.hidden = !enabled;
+  if (recoveryControlsEl) recoveryControlsEl.hidden = false;
   try {
     await saveRecoverySettings({ fromToggle: true, requestAccess: enabled });
   } catch (error) {
     recoveryEnabledEl.checked = features.recovery403.enabled;
     recoveryEnabledDetailEl.checked = features.recovery403.enabled;
-    recoveryControlsEl.hidden = !features.recovery403.enabled;
+    if (recoveryControlsEl) recoveryControlsEl.hidden = false;
     setStatus(recoveryStatusEl, error.message, "error");
     if (enabled && currentPanel === "home") {
       showPanel("recovery");
