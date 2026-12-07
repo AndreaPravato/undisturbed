@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — Undisturbed</title>
+    <meta
+      name="description"
+      content="Privacy policy for the Undisturbed Chrome extension. No remote data collection; settings stay on your device."
+    />
+    <link rel="icon" href="assets/icon-128.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <img src="assets/logo-64.png" width="36" height="36" alt="" />
+        <span>Undisturbed</span>
+      </a>
+      <nav class="nav">
+        <a href="index.html#features">Features</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </header>
+
+    <main class="privacy" id="privacy" style="padding-top: 2.5rem">
+      <header class="section-head">
+        <h2>Privacy Policy</h2>
+        <p class="meta">Last updated: December 7, 2026</p>
+      </header>
+
+      <div class="prose">
+        <p>
+          Undisturbed (“the Extension”) is a Chrome browser extension that helps
+          you stay focused by optionally muting and closing new tabs, removing
+          page elements you choose, and recovering from failed media network
+          requests.
+        </p>
+
+        <h3>Data we collect</h3>
+        <p>
+          The Extension does <strong>not</strong> collect, transmit, sell, or
+          share personal information with any remote server or third party.
+        </p>
+        <p>
+          Settings and configuration you create (feature toggles, focus-tab
+          preference, CSS selectors / drafts, recovery rules, and related local
+          state) are stored only on your device using Chrome’s
+          <code>chrome.storage</code> APIs.
+        </p>
+
+        <h3>How local data is used</h3>
+        <ul>
+          <li>
+            To remember which features you enabled and how they are configured.
+          </li>
+          <li>
+            To run Focus tab, Hide elements, and Fix failed media on pages you
+            use.
+          </li>
+          <li>
+            For Fix failed media only: the Extension may inspect network response
+            metadata (such as URL path, HTTP method, and status code) in the
+            browser to decide whether a recovery action should run. That
+            information is not uploaded.
+          </li>
+        </ul>
+
+        <h3>Permissions</h3>
+        <p>
+          The Extension requests permissions solely to provide its stated
+          features (storage, tabs, scripting, activeTab, webRequest, and host
+          access). It does not use these permissions to track browsing history or
+          build advertising profiles.
+        </p>
+
+        <h3>Children’s privacy</h3>
+        <p>
+          The Extension is not directed at children and does not knowingly
+          collect children’s personal information.
+        </p>
+
+        <h3>Changes</h3>
+        <p>
+          If this policy changes, the “Last updated” date above will be revised.
+          Continued use of the Extension after changes means you accept the
+          updated policy.
+        </p>
+
+        <h3>Contact</h3>
+        <p>
+          Questions about this policy or the Extension can be sent to the
+          publisher contact email listed on the Chrome Web Store listing for
+          Undisturbed, or via the
+          <a href="https://github.com/AndreaPravato/undisturbed/issues"
+            >GitHub issue tracker</a
+          >.
+        </p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-brand">
+        <img src="assets/logo-64.png" width="28" height="28" alt="" />
+        <span>Undisturbed</span>
+      </div>
+      <p>
+        <a href="index.html">Home</a>
+        ·
+        <a href="https://github.com/AndreaPravato/undisturbed">GitHub</a>
+      </p>
+    </footer>
+  </body>
+</html>

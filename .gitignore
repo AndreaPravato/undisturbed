@@ -4,3 +4,9 @@ e2e/.profile/
 e2e/*.png
 *.log
 .DS_Store
+
+# Local reference checkouts (not part of this project)
+REFERENCE_*
+
+# Packaging / store upload artifacts
+dist/

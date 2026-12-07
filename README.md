@@ -1,10 +1,10 @@
 # Undisturbed
 
-Chrome extension (Manifest V3) that combines **No More Tabs**, **AutoRemoveElement**, and a configurable **403 recovery** helper. Each feature can be turned on independently.
+Chrome extension (Manifest V3) that helps you stay focused with three optional tools: mute and dismiss popup tabs, hide page elements, and recover from failed media requests. Each feature can be turned on independently.
 
 ## Features
 
-### 1. No More Tabs (optional)
+### 1. Focus tab (optional)
 
 When enabled, new tabs are muted, focus returns to your chosen tab, and the new tab is closed after a configurable delay (default 2s).
 
@@ -12,7 +12,7 @@ When enabled, new tabs are muted, focus returns to your chosen tab, and the new 
 - Pick which tab to keep focused
 - Closing the focused tab idles the feature
 
-### 2. Auto-remove elements (optional)
+### 2. Hide elements (optional)
 
 Remove DOM nodes matching CSS selectors on the active tab — immediately via `MutationObserver`, or on a polling interval.
 
@@ -21,7 +21,7 @@ Remove DOM nodes matching CSS selectors on the active tab — immediately via `M
 - Per-site drafts and recent configurations
 - Optional toolbar badge with removed count
 
-### 3. 403 recovery (optional, new)
+### 3. Fix failed media (optional)
 
 Watch network responses. When a request matches your rules (method, status code, URL path), Undisturbed can:
 
@@ -48,6 +48,13 @@ Configurable:
 2. Enable **Developer mode**
 3. **Load unpacked** → select this folder (`undisturbed`)
 
+## Site & privacy
+
+Public presentation page and privacy policy:
+
+- https://andreapravato.github.io/undisturbed/
+- https://andreapravato.github.io/undisturbed/privacy.html
+
 ## E2E tests
 
 Live checks against Chrome for Testing with the unpacked extension loaded:
@@ -58,7 +65,7 @@ npm install
 npm test
 ```
 
-First run downloads Chrome for Testing into `e2e/.browser/`. Covers popup UI, Focus tab (mute/close/idle), Hide elements + Pick, and 403 recovery.
+First run downloads Chrome for Testing into `e2e/.browser/`. Covers popup UI, Focus tab (mute/close/idle), Hide elements + Pick, and Fix failed media.
 
 Optional: `KEEP_OPEN=1 npm test` leaves the browser open after the run.
 
@@ -67,7 +74,7 @@ Optional: `KEEP_OPEN=1 npm test` leaves the browser open after the run.
 ```
 undisturbed/
 ├── manifest.json
-├── background.js              # service worker (NMT + 403 + icons)
+├── background.js              # service worker
 ├── brand/                     # logo masters (PNG)
 ├── content/
 │   ├── remove-elements.js     # auto-remove + picker
@@ -79,17 +86,11 @@ undisturbed/
 ├── shared/
 │   ├── defaults.js
 │   └── storage.js
+├── docs/                      # GitHub Pages site + privacy policy
 ├── e2e/                       # live Chrome extension tests
 ├── icons/                     # toolbar / store sizes
 └── README.md
 ```
-
-## UX notes
-
-- Popup opens on a **feature overview** with status pills and toggles
-- Detail screens use a clear **back** path and progressive disclosure
-- Recovery settings **auto-save** as you edit
-- Enabling Focus tab / Fix failed media jumps into setup when useful
 
 ## Permissions
 
@@ -98,11 +99,13 @@ undisturbed/
 - `scripting` + `activeTab` — inject remove/picker/recovery scripts
 - `webRequest` + host access — detect failed responses for recovery
 
-No data is sent off-device.
+No data is sent off-device. See the [privacy policy](https://andreapravato.github.io/undisturbed/privacy.html).
 
-## References
+## Credits & provenance
 
-Built from the behavior of:
+This repository was prepared with the aid of AI.
 
-- `REFERENCE_NoMoreTabs` — mute / refocus / close popup tabs
-- `REFERENCE_AutoRemoveElement` — CSS selector removal + picker
+Undisturbed builds on earlier browser extensions by Andrea, and adds extra features (including Fix failed media):
+
+- [No More Tabs](https://addons.mozilla.org/en-US/firefox/addon/no-more-tabs/) (Firefox)
+- [AutoRemoveElement](https://chromewebstore.google.com/detail/autoremoveelement/hoaodgimokiijjemoihjkdcpcfpipoei?hl=en) (Chrome)
